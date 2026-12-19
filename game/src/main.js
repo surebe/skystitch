@@ -526,7 +526,7 @@ function drawStitchAndRings() {
     }
     if ((isActive || sameRoute) && radius > 20) {
       const dist = Math.round(Math.hypot(S.x - r.x, S.z - r.z) / 100) / 10;
-      text(isActive ? `RING ${r.step + 1}/6 · ${dist} km` : `${r.step + 1}`, p.x, p.y - radius - 20,
+      text(isActive ? `RING ${r.step + 1}/6 · ${dist} km` : `${r.step + 1}`, p.x, Math.max(p.y - radius - 20, isActive ? 142 : 0),
         isActive ? 21 : 15, isActive ? "#ffe45e" : "rgba(255,255,255,0.85)", "center", 900);
     }
   }
@@ -782,7 +782,7 @@ function drawCockpit() {
   dg.addColorStop(0, "#2a3a4e"); dg.addColorStop(0.3, "#182636"); dg.addColorStop(1, "#0c1622");
   ctx.fillStyle = dg; ctx.fill();
   ctx.strokeStyle = "rgba(255,228,94,0.5)"; ctx.lineWidth = 3; ctx.stroke();
-  const r = Math.min(W, H) * 0.082, gy = dashY + r * 1.05;
+  const r = Math.min(W, H) * 0.082, gy = dashY + r * 0.88;
   gauge(W * 0.14, gy, r, "ALT ft", String(Math.round(S.y * 3.28)), S.y / 2400);
   gauge(W * 0.29, gy, r, "SPD kt", String(Math.round(S.speed)), S.speed / 260, "#9fd8e8");
   // artificial horizon centre
@@ -797,16 +797,16 @@ function drawCockpit() {
   ctx.strokeStyle = "#ffe45e"; ctx.lineWidth = 5; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(hx - hr * 0.62, hy); ctx.lineTo(hx - hr * 0.2, hy); ctx.lineTo(hx, hy + 10);
   ctx.lineTo(hx + hr * 0.2, hy); ctx.lineTo(hx + hr * 0.62, hy); ctx.stroke();
-  text("HORIZON", hx, hy + hr * 0.5, 13, "#ffe45e", "center", 900);
+  text("HORIZON", hx, hy + hr * 0.42, 13, "#ffe45e", "center", 900);
   gauge(W * 0.71, gy, r, "HDG °", String(headingDeg(S.heading)).padStart(3, "0"), headingDeg(S.heading) / 360, "#ffb3c8");
   gauge(W * 0.86, gy, r, "STITCH", `${S.stitch}/6`, S.stitch / 6, "#ffc400");
   // yoke
-  ctx.save(); ctx.translate(W / 2, H * 0.985); ctx.rotate(S.bank * 0.7);
-  ctx.strokeStyle = "#0a141f"; ctx.lineWidth = 17; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.arc(0, 0, 86, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(0, 26); ctx.lineTo(0, -38); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, -6, 17, 0, TAU); ctx.fillStyle = "#e8442e"; ctx.fill();
-  text("SKY", 0, -6, 11, "#ffffff", "center", 900);
+  ctx.save(); ctx.translate(W / 2, H * 1.02); ctx.rotate(S.bank * 0.7);
+  ctx.strokeStyle = "#0a141f"; ctx.lineWidth = 15; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(0, 0, 54, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 10); ctx.lineTo(0, -30); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -40, 15, 0, TAU); ctx.fillStyle = "#e8442e"; ctx.fill();
+  text("SKY", 0, -40, 10, "#ffffff", "center", 900);
   ctx.restore();
   // warning lights row
   const lights = [["FUEL", S.fuel < 25], ["STALL", S.speed < 82], ["LOOP", S.phase === "land"], ["STORM", S.mode.id === "storm"]];
@@ -830,7 +830,7 @@ function drawHUD() {
   const cw = 380, cx0 = W / 2 - cw / 2;
   pill(cx0, 12, cw, 52);
   for (let hd = Math.floor((deg - 60) / 15) * 15; hd <= deg + 60; hd += 15) {
-    const d = hd - deg, x = W / 2 + d * 3.1;
+    const d = hd - deg, x = W / 2 + d * 2.55;
     const hdN = ((hd % 360) + 360) % 360;
     ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.fillRect(x - 1, 20, 2, hdN % 45 === 0 ? 16 : 9);
     if (hdN % 45 === 0) text(compassName(hdN), x, 50, 15, hdN === 0 ? "#ffe45e" : "#ffffff", "center", 900);
@@ -895,8 +895,9 @@ function drawHUD() {
     text(p.text, W / 2, y, 31, p.colour, "center", 900);
     ctx.globalAlpha = 1;
   });
-  if (S.camera !== "cockpit") text("Arrow keys steer + climb/dive · W/S throttle · SHIFT boost · C cockpit · P pause",
-    W / 2, H - 18, 14.5, "rgba(255,255,255,0.88)", "center", 700);
+  if (S.camera !== "cockpit") { pill(W / 2 - 320, H - 40, 640, 30);
+    text("Arrows steer · W/S throttle · SHIFT boost · C cockpit · P pause",
+      W / 2, H - 24, 14.5, "rgba(255,255,255,0.92)", "center", 700); }
   if (S.paused) {
     ctx.fillStyle = "rgba(6,18,32,0.55)"; ctx.fillRect(0, 0, W, H);
     text("PAUSED", W / 2, H / 2 - 30, 54, "#ffe45e", "center", 900);
@@ -961,7 +962,9 @@ function drawTitle() {
   const band = "36 SKY RINGS   ·   18 LANDMARKS   ·   12 AIRCRAFT   ·   24 MISSIONS   ·   6 ROUTES";
   ctx.font = "900 21px system-ui, sans-serif";
   const bw = ctx.measureText(band).width + 52;
-  pill(W / 2 - bw / 2, H * 0.42, bw, 48);
+  ctx.beginPath(); ctx.roundRect(W / 2 - bw / 2, H * 0.42, bw, 48, 12);
+  ctx.fillStyle = "rgba(7,24,42,0.92)"; ctx.fill();
+  ctx.strokeStyle = "rgba(255,228,94,0.35)"; ctx.lineWidth = 1.5; ctx.stroke();
   text(band, W / 2, H * 0.42 + 25, 21, "#7CFC9A", "center", 900);
   // mode cards (clickable)
   S.clickZones = [];
